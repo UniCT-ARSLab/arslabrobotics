@@ -18,13 +18,14 @@ class CartModel:
         self.WB = 0.3
         self.cart2d = ar.system.TwoWheelsCart2D(10.0, 0.15, 0.9, 0.9, self.WB)
         self.speed_ctrl = ar.control.DifferentialDriveSpeedControl(10.0, 2.0, 0.0, 20.0)
-        self.polar_ctrl = ar.control.Polar2DController(0.5,
-                                                       1.0, # 1 m/s
+        self.polar_ctrl = ar.control.Polar2DController(1.0,
+                                                       2.0, # 1 m/s
                                                        0.4,
                                                        math.radians(90)) # 180 deg/s
 
         self.wheel_targets = [0, 0]
         self.pos_target = [0, 0]
+        self.pose = None
         self.plotting = plotting
 
         if self.plotting:
@@ -48,6 +49,14 @@ class CartModel:
     def set_pos_target(self, X, Y):
         self.pos_target = [X, Y]
 
+    def target_got(self, threshold = 0.01):
+        if self.pose:
+            dx = self.pos_target[0] - self.pose[0]
+            dy = self.pos_target[1] - self.pose[1]
+            return math.hypot(dx, dy) < threshold
+        else:
+            return False
+
     def run(self):
         t = ar.utils.Time()
         t.start()
@@ -57,11 +66,11 @@ class CartModel:
             t.sleep(0.05)
             delta_t = t.elapsed()
 
-            pose = self.cart2d.get_pose()
+            self.pose = self.cart2d.get_pose()
             # polar control
             (v, w) = self.polar_ctrl.evaluate(delta_t,
                                               self.pos_target[0], self.pos_target[1],
-                                              pose)
+                                              self.pose)
 
             # speed control
             (vl, vr) = self.cart2d.get_wheel_speeds()
@@ -73,9 +82,9 @@ class CartModel:
             # cart model
             self.cart2d.evaluate(delta_t, fl, fr)
 
-            self.dds.publish('X', pose[0], ar.dds.DDS_TYPE_FLOAT)
-            self.dds.publish('Y', pose[1], ar.dds.DDS_TYPE_FLOAT)
-            self.dds.publish('Theta', pose[2], ar.dds.DDS_TYPE_FLOAT)
+            self.dds.publish('X', self.pose[0], ar.dds.DDS_TYPE_FLOAT)
+            self.dds.publish('Y', self.pose[1], ar.dds.DDS_TYPE_FLOAT)
+            self.dds.publish('Theta', self.pose[2], ar.dds.DDS_TYPE_FLOAT)
 
             if self.plotting:
                 self.dpleft.append_x(t.get())
