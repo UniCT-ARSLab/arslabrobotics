@@ -88,7 +88,7 @@ class FastSLAM:
 
                 # error
                 error = z - zhat
-                error[1] = ar.utils.normalize_angle(arror[1])
+                error[1] = ar.utils.normalize_angle(error[1])
 
                 #
                 # EKF update
@@ -167,7 +167,7 @@ if __name__ == "__main__":
                            [0.0, 2.5],
                            [1.0, -1.5] ])
     slam = FastSLAM(num_particles=100, num_landmarks=len(landmarks))
-    R = np.diag([ 0.20 ** 2, np.radians(3) ** 2 ])
+    R = np.diag([ 1.0 ** 2, np.radians(3) ** 2 ])
 
     m = CartModel()
     m.set_pos_target(2.0,2.0)
@@ -188,10 +188,6 @@ if __name__ == "__main__":
         slam.predict(v, omega, dt,
                      motion_noise=[ 0.02, 0.01 ])
 
-        # add measurement noise to (X,Y)
-        #pose[0,2] += np.random.normal(scale = 0.01)
-        #pose[1,2] += np.random.normal(scale = 0.01)
-
         landmark_observations = []
         size = len(dist)
         step = np.radians(360/size)
@@ -211,57 +207,10 @@ if __name__ == "__main__":
 
             #print(landmark_observations)
         slam.update(landmark_observations, R)
-        slam.resample()
         est = slam.estimate()
+        slam.resample()
 
         p = pose[:2,2].tolist()
         print(f"ODO=({p[0]:.2f},{p[1]:.2f}), EST=({est[0]:.2f},{est[1]:.2f})")
 
-    """
-    gt_x = 0.0
-    gt_y = 0.0
-    gt_theta = 0.0
-
-    dt = 0.1
-
-    for step in range(100):
-        v = 0.20
-        omega = 0.05
-        #
-        # Ground truth
-        #
-        gt_x += v * dt * np.cos(gt_theta)
-        gt_y += v * dt * np.sin(gt_theta)
-        gt_theta += omega * dt
-
-        #
-        # Prediction
-        #
-        slam.predict(v, omega, dt,
-                     motion_noise=[ 0.02, 0.01 ])
-
-        #
-        # Observations
-        #
-        observations = []
-        for lm_id, lm in enumerate(landmarks):
-            dx = lm[0] - gt_x
-            dy = lm[1] - gt_y
-            rng = np.sqrt( dx * dx + dy * dy )
-            bearing = np.arctan2(dy, dx) - gt_theta
-            bearing = ar.utils.normalize_angle(bearing)
-
-            rng += np.random.normal(0, 0.05)
-            bearing += np.random.normal(0,np.radians(1))
-
-            observations.append( (lm_id,rng,bearing) )
-
-        slam.update(observations, R)
-        slam.resample()
-        est = slam.estimate()
-
-        print(f"{step:03d} "
-              f"GT=({gt_x:.2f},{gt_y:.2f}) "
-              f"EST=({est[0]:.2f},{est[1]:.2f})")
-    """
 

@@ -134,8 +134,8 @@ if __name__ == "__main__":
         img = draw_map(current_map)
         cv2.imshow("LiDAR Local", img)
 
-        img = draw_map(global_map, pose, new_pose)
-        cv2.imshow("ICP Map", img)
+        #img = draw_map(global_map, pose, new_pose)
+        #cv2.imshow("ICP Map", img)
 
         if cv2.waitKey(16) & 0xFF == ord('q'):
             break

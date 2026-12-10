@@ -41,6 +41,7 @@ func _process(_delta):
 	
 	var v = theRobot.linear_velocity.length()
 	var w = theRobot.angular_velocity.y
+	#print(theRobot.global_position)
 	DDS.publish("X", DDS.DDS_TYPE_FLOAT, theRobot.global_position.x)
 	DDS.publish("Y", DDS.DDS_TYPE_FLOAT, -theRobot.global_position.z)
 	DDS.publish("Theta", DDS.DDS_TYPE_FLOAT, theRobot.global_rotation.y)
