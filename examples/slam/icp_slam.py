@@ -37,14 +37,14 @@ class ICP:
 
     def icp_2d(self, source, target, init_pose=None, max_iterations=40, tolerance=1e-5, max_dist=0.15):
         """
-        Allinea la nuvola 'source' (scansione attuale) su 'target' (scansione precedente/mappa).
-        - init_pose: matrice 3x3 omogenea (stima iniziale da odometria/IMU).
-        - max_dist: soglia (in metri) per scartare outlier e ostacoli dinamici.
+        Align 'source' pointcloud (current scan) to 'target' (previous scan).
+        - init_pose: 3x3 matri omogeneous
+        - max_dist: threshold to remove outliers and dynamic obstacles dinamici.
         """
         src = np.copy(source)
         pose = np.eye(3) if init_pose is None else np.copy(init_pose)
 
-        # Applica la stima iniziale (odometria)
+        # make 'src' global
         src = (pose[:2, :2] @ src.T).T + pose[:2, 2]
 
         tree = cKDTree(target)
@@ -103,6 +103,7 @@ if __name__ == "__main__":
     m.set_pos_target(2.0,2.0)
     prev_map = None
     new_pose = None
+    global_map = None
     while True:
         dist = m.get_lidar()
         pose = m.get_pose_rt()
@@ -116,22 +117,24 @@ if __name__ == "__main__":
 
         if prev_map is None:
             prev_map = make_global_points(dist, pose)
+            global_map = copy.deepcopy(prev_map)
             continue
 
         current_map = np.array(make_local_points(dist))
 
         success, new_pose, new_map, err = icp.icp_2d(current_map, prev_map,
-                                                     pose, max_dist = 0.15)
+                                                     pose, max_dist = 0.01)
 
         if success:
             # merge maps
-            prev_map = np.vstack( (prev_map, new_map) )
+            prev_map = new_map
+            global_map = np.vstack( (global_map, new_map) )
 
 
         img = draw_map(current_map)
         cv2.imshow("LiDAR Local", img)
 
-        img = draw_map(prev_map, pose, new_pose)
+        img = draw_map(global_map, pose, new_pose)
         cv2.imshow("ICP Map", img)
 
         if cv2.waitKey(16) & 0xFF == ord('q'):

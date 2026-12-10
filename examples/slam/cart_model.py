@@ -26,11 +26,13 @@ class CartModel:
                                                        math.radians(180)) # 180 deg/s
 
         self.pos_target = [0, 0]
+        self.v = 0
+        self.w = 0
         self.pose = None
         self.lidar = None
         self.lidar_mutex = threading.Lock()
 
-        self.dds.subscribe(['X','Y','Theta', 'LIDAR'])
+        self.dds.subscribe(['X','Y','Theta', 'V', 'W', 'LIDAR'])
 
         self.t = threading.Thread(target = self.run)
         self.t.daemon = True
@@ -64,6 +66,9 @@ class CartModel:
                          [ 0, 0, 1] ])
         return rt
 
+    def get_vw(self):
+        return self.v, self.w
+
     def run(self):
         t = ar.utils.Time()
         t.start()
@@ -76,6 +81,8 @@ class CartModel:
             x = self.dds.read('X')
             y = self.dds.read('Y')
             theta = self.dds.read('Theta')
+            self.v = self.dds.read('V')
+            self.w = self.dds.read('W')
             if (x is None)or(y is None)or(theta is None):
                 continue
             self.pose = (x, y, theta)
